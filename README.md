@@ -1,41 +1,48 @@
-Install Python
+# MCP server in Python
 
-## install and upgrade pip to install tools 
-python.exe -m pip install --upgrade pip
+A small [Model Context Protocol](https://modelcontextprotocol.io) server built with FastMCP and served over streamable HTTP. At startup it generates a "blueprint" that lists every tool, resource, prompt and route it has registered.
 
-## install uv or poetry to manage dependencies
-pip install uv
+**Status:** learning project. The weather tool is a stub that returns a fixed answer.
 
-## initialize project using uv, it will create all necessary files for project 
-uv init
+## What it demonstrates
 
-## Add MCP dependency with cli-tools as dependency
-uv add "mcp[cli]"
+- **Clean registration:** tools live in their own package and are registered in one place, `mcp_init.py`.
+- **Self-description:** `server_blueprint.py` inspects the running server, prints a summary and saves it to `server_blueprint.json`.
+- **HTTP transport:** the server runs as a web app under Uvicorn instead of only over stdio.
 
-## To run MCP server with uv
+```mermaid
+flowchart LR
+    C[MCP client] -->|streamable HTTP, port 8082| S[server.py]
+    S --> I[mcp_init.py]
+    I --> T[tools/]
+    S --> B[server_blueprint.py]
+```
+
+## Run it
+
+Needs Python 3.13 or later and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
 uv run server.py
+```
 
-## The best way to test while using uv is through the inspector, Using the MCP CLI (Recommended): If you have installed mcp[cli], run:
+To try the tools in the MCP Inspector:
 
+```bash
 uv run mcp dev server.py
+```
 
+## Add a tool
 
-set UV_LINK_MODE=copy
+1. Create a function in `tools/` with type hints and a docstring.
+2. Export it from `tools/__init__.py`.
+3. Register it in `register_tools` in `mcp_init.py`.
 
-## Integration with IDEs
+## Next steps
 
-### VSCode
-1. Ensure you have the GitHub Copilot Chat extension installed.
-2. Open the workspace in VSCode.
-3. The `.vscode/mcp.json` file configures the MCP server for both SSE and stdio transports.
-4. For SSE: Start the server with `uv run server.py`.
-5. For stdio: The IDE will run `server_stdio.py` automatically.
-6. In Copilot Chat, you should be able to use tools like `fetch_weather` from either server.
-
-### IntelliJ IDEA
-IntelliJ IDEA's GitHub Copilot plugin may not fully support MCP servers yet. As an alternative, you can use VSCode for testing MCP integrations, or check for updates to the plugin.
-
-## Testing
-To test the server manually, use the MCP CLI:
-uv run mcp dev server.py
-(Note: This may work for stdio transport; for SSE, manual testing requires a client that supports SSE.)
+- [ ] Call a real weather API, with timeouts and error handling
+- [ ] Add one resource and one prompt
+- [ ] Listen on `127.0.0.1` by default and add authentication before exposing it
+- [ ] Replace private FastMCP attributes such as `_tool_manager` with public methods
+- [ ] Add tests and a CI build
